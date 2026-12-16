@@ -1,0 +1,18 @@
+{
+  "python_version": "3.12.10",
+  "library_versions": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.10.0"
+  },
+  "replicates": 2000,
+  "n_resamples": 199,
+  "r_tuning": 500,
+  "total_elapsed_seconds": 130.798,
+  "studies": {
+    "study_a": 42.811,
+    "study_b": 0.54,
+    "study_c": 79.798,
+    "study_d": 7.607
+  }
+}
