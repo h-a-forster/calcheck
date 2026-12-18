@@ -1,5 +1,28 @@
 # calcheck
 
+**In plain English:** When a model predicts a 70% chance of rain—or a 5% risk of loan default—you want that event to actually happen 70% (or 5%) of the time. That property is called *probabilistic calibration*, and teams usually measure it with Expected Calibration Error (ECE) or test it with statistical checks like Hosmer-Lemeshow. In practice, standard calibration metrics are surprisingly treacherous: binning choices, floating-point edges, and finite-sample noise can make a genuinely miscalibrated or useless constant model score *better* than a perfectly calibrated one.
+
+`calcheck` builds exact arbitrary-precision rational (`fractions.Fraction`) references for calibration metrics and decompositions, audits `numpy`, `scipy`, and `scikit-learn` against them, and measures finite-sample bias and hypothesis-test error rates across controlled studies (`R = 2000`):
+- **Core `scikit-learn` metrics are numerically exact, but naive usage misleads:** `brier_score_loss`, `IsotonicRegression`, and `calibration_curve` match exact rational oracles to float64 precision (`<= 6.66e-16`), yet taking an unweighted mean from `calibration_curve` inflates `ECE_L1` by **1.44×** on rare events, and `np.histogram(..., bins=np.linspace(0, 1, B+1))` silently misbins **27.6%–34.8%** of decimal-grid predictions due to float64 edge rounding.
+- **Uniform ECE ranks worse models ahead of optimal ones:** At `n = 500`, naive uniform `ECE_L1` (`B = 20`) ranks a genuinely miscalibrated 2-level coarse model ahead of the Bayes-optimal predictor in **99.60%** of trials, and a useless constant `p = 0.5` predictor beats a sharp, perfectly calibrated `Beta(0.3, 0.3)` model in **87.75%** of trials (`B = 10`).
+- **Calibration hypothesis tests have sharp blind spots:** Misapplying in-sample Hosmer-Lemeshow (`df = G - 2`) to held-out data inflates false positives to **12.10%** (at nominal 5%), case-bootstrapping Kumar's debiased `L2^2` hits **25.45%** false positives, and Spiegelhalter's Z-test holds 5% error and **99.60%** power on overconfidence yet is blind (**4.90%**) to symmetric intercept shifts.
+
+<details>
+<summary>Key terms (plain English)</summary>
+
+- **Probabilistic calibration:** Agreement between predicted probabilities and actual observed frequencies—e.g., among all cases predicted at 20%, roughly 20% should actually be positive.
+- **Expected Calibration Error (ECE):** A common summary score that groups predictions into probability bins and averages the gap between predicted probability and observed frequency in each bin.
+- **Brier score:** The mean squared error between predicted probabilities and binary outcomes (`0` or `1`), which decomposes cleanly into calibration error (miscalibration), discrimination (sharpness), and irreducible uncertainty.
+- **Isotonic regression / CORP:** A bin-free calibration method that fits a non-decreasing curve (via Pool Adjacent Violators) to map predicted probabilities to observed rates, avoiding arbitrary bin-width choices.
+- **Temperature scaling:** A simple post-hoc recalibration step that rescales a model's log-odds by a single positive scalar tuned on a validation set.
+- **Type I error & power:** Type I error is the false-alarm rate when a model is already perfectly calibrated (ideally $\le 5\%$); power is how often a test correctly catches genuine miscalibration.
+
+</details>
+
+---
+
+## Technical Overview
+
 **Exact rational (`fractions.Fraction`) reference oracles and deterministic empirical numerical audits for probabilistic calibration metrics and statistical calibration tests.**
 
 Numbers reported by AI systems and statistical software are rarely checked against an exact or independent reference. `calcheck` builds exact rational references, audits real installed Python libraries (`numpy`, `scipy`, `scikit-learn`) against them, measures finite-sample bias and test behavior with exact confidence intervals, and reports accurate library behavior (null findings) plainly alongside genuine numerical and statistical traps.
